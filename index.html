@@ -183,9 +183,13 @@
       <div>
         <p class="eyebrow">Semester results</p>
         <h1>SGPA Calculator</h1>
-        <p class="subtitle">Enter each subject's final marks and credits to calculate your semester grade point average.</p>
+        <p class="subtitle">Enter each subject's final marks and credits to calculate your semester grade point average. Available: Computer Engineering semesters 5 and 6, and Information Technology semester 5.</p>
       </div>
       <div class="actions">
+        <select id="department-select" aria-label="Select department">
+          <option value="Computer Engineering">Computer Engineering</option>
+          <option value="Information Technology">Information Technology</option>
+        </select>
         <select id="semester-select" aria-label="Select semester">
           <option value="Semester 5">Semester 5</option>
           <option value="Semester 6">Semester 6</option>
@@ -262,21 +266,20 @@
   </main>
 
   <script>
-    const semesterDefaults = {
+    const computerEngineeringDefaults = {
       "Semester 5": [
-      { code: "IOHSM501", name: "Intellectual Property Rights", credits: 2, max: 50, marks: "" },
-      { code: "COELC510", name: "Project Development Lab - II", credits: 1, max: 25, marks: "" },
-      { code: "IOHSM5ACA", name: "Audit Course 5 - Foreign Language Level-I (German)", credits: 1, max: 25, marks: "" },
-      { code: "ETMNR502", name: "Microcontroller and Embedded Systems Lab", credits: 1, max: 25, marks: "" },
-      { code: "ETMNR502", name: "Microcontroller and Embedded Systems", credits: 1, max: 75, marks: "" },
+      { code: "IOHSM501", name: "Intellectual Property Rights", credits: 2, max: 100, marks: "" },
+      { code: "COELC510", name: "Project Development Lab - II", credits: 1, max: 100, marks: "" },
+      { code: "IOHSM5ACA", name: "Audit Course 5 - Foreign Language Level-I (German)", credits: 1, max: 100, marks: "" },
+      { code: "ETMNR502", name: "Microcontroller and Embedded Systems Lab", credits: 1, max: 100, marks: "" },
       { code: "COPCC502", name: "Database Management Systems", credits: 3, max: 100, marks: "" },
       { code: "COPCC503", name: "Web Technology", credits: 3, max: 100, marks: "" },
       { code: "COPCC504", name: "Theory of Computation", credits: 3, max: 100, marks: "" },
       { code: "COPEC505E", name: "Cloud Computing", credits: 3, max: 100, marks: "" },
       { code: "COOEC506", name: "MOOC : Mobile App. Dev. & Mastering UI with HTML & CSS", credits: 3, max: 100, marks: "" },
-      { code: "COPCC507", name: "Database Management Systems Lab", credits: 2, max: 50, marks: "" },
-      { code: "COPCC508", name: "Web Technology Lab", credits: 1, max: 25, marks: "" },
-      { code: "COPEC509E", name: "Cloud Computing Lab", credits: 1, max: 50, marks: "" }
+      { code: "COPCC507", name: "Database Management Systems Lab", credits: 2, max: 100, marks: "" },
+      { code: "COPCC508", name: "Web Technology Lab", credits: 1, max: 100, marks: "" },
+      { code: "COPEC509E", name: "Cloud Computing Lab", credits: 1, max: 100, marks: "" }
       ],
       "Semester 6": [
         { code: "IOHSM601", name: "Seminar and Technical Paper Writing", credits: 2, max: 100, marks: "" },
@@ -297,11 +300,36 @@
       ]
     };
 
+    const departmentDefaults = {
+      "Computer Engineering": computerEngineeringDefaults,
+      "Information Technology": {
+        "Semester 5": [
+          { code: "IOHSM501", name: "Intellectual Property Rights", credits: 2, max: 50, marks: "" },
+          { code: "ITPCC502", name: "Machine Learning", credits: 3, max: 100, marks: "" },
+          { code: "ITPCC503", name: "Theory of Computation", credits: 4, max: 100, marks: "" },
+          { code: "ITPCC504", name: "Software Engineering & Project Management", credits: 3, max: 100, marks: "" },
+          { code: "ITPEC505", name: "Elective-I", credits: 3, max: 100, marks: "" },
+          { code: "ITOEC506", name: "MOOC-Ethical Hacking", credits: 3, max: 100, marks: "" },
+          { code: "ITPCC507", name: "Machine Learning Lab", credits: 1, max: 50, marks: "" },
+          { code: "ITPCC508", name: "Software Engineering & Project Management Lab", credits: 1, max: 50, marks: "" },
+          { code: "ITPEC509", name: "Software Lab-I", credits: 2, max: 50, marks: "" },
+          { code: "IOHSM5AC", name: "Audit Course Foreign Language Level-I (A. German, B. Japanese)", credits: 1, max: 25, marks: "" },
+          { code: "ITMNR501", name: "Minor Course (TH)", credits: 3, max: 75, marks: "" },
+          { code: "ITMNR502", name: "Minor Course (PR)", credits: 1, max: 25, marks: "" }
+        ]
+      }
+    };
+
     const rows = document.getElementById("subject-rows");
     const numberFormatter = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
-    const semesterSubjects = structuredClone(semesterDefaults);
+    const semesterSubjects = structuredClone(departmentDefaults);
+    const activeSemesters = {
+      "Computer Engineering": "Semester 6",
+      "Information Technology": "Semester 5"
+    };
+    let activeDepartment = "Computer Engineering";
     let activeSemester = "Semester 6";
-    let subjects = semesterSubjects[activeSemester];
+    let subjects = semesterSubjects[activeDepartment][activeSemester];
 
     function getGrade(percent) {
       if (percent >= 90) return { grade: "O", points: 10 };
@@ -322,8 +350,17 @@
 
     function render() {
       rows.innerHTML = "";
-      document.getElementById("semester-select").value = activeSemester;
-      document.getElementById("subjects-title").textContent = `${activeSemester} subject marks`;
+      document.getElementById("department-select").value = activeDepartment;
+      const semesterSelect = document.getElementById("semester-select");
+      const availableSemesters = Object.keys(semesterSubjects[activeDepartment]);
+      semesterSelect.replaceChildren(...availableSemesters.map(semester => {
+        const option = document.createElement("option");
+        option.value = semester;
+        option.textContent = semester;
+        return option;
+      }));
+      semesterSelect.value = activeSemester;
+      document.getElementById("subjects-title").textContent = `${activeDepartment} · ${activeSemester} subject marks`;
       document.getElementById("empty-note").hidden = subjects.length > 0;
       document.getElementById("table-count").textContent = `${subjects.length} subject${subjects.length === 1 ? "" : "s"}`;
 
@@ -422,16 +459,23 @@
       newRow.querySelector('[data-field="code"]').focus();
     });
 
+    document.getElementById("department-select").addEventListener("change", event => {
+      activeDepartment = event.target.value;
+      activeSemester = activeSemesters[activeDepartment];
+      subjects = semesterSubjects[activeDepartment][activeSemester];
+      render();
+    });
+
     document.getElementById("semester-select").addEventListener("change", event => {
-      semesterSubjects[activeSemester] = subjects;
       activeSemester = event.target.value;
-      subjects = semesterSubjects[activeSemester];
+      activeSemesters[activeDepartment] = activeSemester;
+      subjects = semesterSubjects[activeDepartment][activeSemester];
       render();
     });
 
     document.getElementById("reset").addEventListener("click", () => {
-      subjects = structuredClone(semesterDefaults[activeSemester]);
-      semesterSubjects[activeSemester] = subjects;
+      subjects = structuredClone(departmentDefaults[activeDepartment][activeSemester]);
+      semesterSubjects[activeDepartment][activeSemester] = subjects;
       render();
     });
 
